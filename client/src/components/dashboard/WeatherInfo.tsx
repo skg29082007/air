@@ -41,9 +41,9 @@ export const WeatherInfo: React.FC<WeatherInfoProps> = ({ weather }) => {
 
   return (
     <GlassCard>
-      <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">
+      <h2 className="text-base font-semibold text-slate-900 dark:text-white mb-4">
         Meteorological Dispersion
-      </h3>
+      </h2>
       <div className="grid grid-cols-2 gap-3">
         {items.map((item) => {
           const Icon = item.icon;

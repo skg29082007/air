@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Save } from 'lucide-react';
 import { usePreferences } from '../../hooks/usePreferences';
-import { CommuteType, LifestyleType, UserPreferences } from '../../types';
+import { CommuteType, UserPreferences } from '../../types';
+import {
+  COMMUTE_OPTIONS,
+  INDOOR_CONCERN_OPTIONS,
+  LIFESTYLE_OPTIONS,
+  OUTDOOR_ACTIVITY_OPTIONS,
+  toggleSelection,
+} from '../../constants/preferences';
 import GlassCard from '../ui/GlassCard';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
-
-const OUTDOOR_OPTIONS = ['running', 'walking', 'cycling', 'sports', 'gardening'];
-const INDOOR_OPTIONS = ['ventilation', 'dust', 'smoke', 'allergens', 'humidity'];
 
 export const PreferencesForm: React.FC = () => {
   const { preferences, savePreferences } = usePreferences();
@@ -18,9 +22,6 @@ export const PreferencesForm: React.FC = () => {
   useEffect(() => {
     setForm(preferences);
   }, [preferences]);
-
-  const toggleItem = (list: string[], value: string) =>
-    list.includes(value) ? list.filter((i) => i !== value) : [...list, value];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,12 +69,11 @@ export const PreferencesForm: React.FC = () => {
               onChange={(e) => setForm({ ...form, commuteType: e.target.value as CommuteType })}
               className="w-full rounded-xl bg-white dark:bg-navy-800 border border-slate-300 dark:border-white/10 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
             >
-              <option value="public-transport">Public Transport</option>
-              <option value="car">Private Car / Carpool</option>
-              <option value="bicycle">Bicycle</option>
-              <option value="walk">Walking</option>
-              <option value="motorcycle">Motorcycle</option>
-              <option value="remote">Remote / Work from Home</option>
+              {COMMUTE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -82,10 +82,11 @@ export const PreferencesForm: React.FC = () => {
               Lifestyle Activity Level
             </label>
             <div className="grid grid-cols-3 gap-2 pt-0.5">
-              {(['active', 'moderate', 'sedentary'] as LifestyleType[]).map((lvl) => (
+              {LIFESTYLE_OPTIONS.map((lvl) => (
                 <button
                   key={lvl}
                   type="button"
+                  aria-pressed={form.lifestyle === lvl}
                   onClick={() => setForm({ ...form, lifestyle: lvl })}
                   className={`py-2 px-3 rounded-xl text-xs font-medium capitalize border transition-all ${
                     form.lifestyle === lvl
@@ -105,7 +106,7 @@ export const PreferencesForm: React.FC = () => {
             Outdoor Activity Preferences
           </label>
           <div className="flex flex-wrap gap-2">
-            {OUTDOOR_OPTIONS.map((opt) => {
+            {OUTDOOR_ACTIVITY_OPTIONS.map((opt) => {
               const checked = form.outdoorPreferences.includes(opt);
               return (
                 <label
@@ -122,7 +123,7 @@ export const PreferencesForm: React.FC = () => {
                     onChange={() =>
                       setForm({
                         ...form,
-                        outdoorPreferences: toggleItem(form.outdoorPreferences, opt),
+                        outdoorPreferences: toggleSelection(form.outdoorPreferences, opt),
                       })
                     }
                     className="sr-only"
@@ -139,7 +140,7 @@ export const PreferencesForm: React.FC = () => {
             Indoor Air Quality Concerns
           </label>
           <div className="flex flex-wrap gap-2">
-            {INDOOR_OPTIONS.map((opt) => {
+            {INDOOR_CONCERN_OPTIONS.map((opt) => {
               const checked = form.indoorConcerns.includes(opt);
               return (
                 <label
@@ -156,7 +157,7 @@ export const PreferencesForm: React.FC = () => {
                     onChange={() =>
                       setForm({
                         ...form,
-                        indoorConcerns: toggleItem(form.indoorConcerns, opt),
+                        indoorConcerns: toggleSelection(form.indoorConcerns, opt),
                       })
                     }
                     className="sr-only"

@@ -45,9 +45,9 @@ export const PollutionChart: React.FC<PollutionChartProps> = ({
     <GlassCard className="col-span-1 lg:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
             24-Hour Particulate Trend (PM2.5 & PM10)
-          </h3>
+          </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Diurnal dispersion pattern modeled around current reading (µg/m³)
           </p>

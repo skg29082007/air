@@ -96,16 +96,16 @@ export default function LandingPage() {
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <nav aria-label="Primary landing navigation" className="flex items-center gap-3">
           <Link to="/dashboard">
             <Button variant="ghost" size="sm">Dashboard</Button>
           </Link>
           <Link to="/assistant">
             <Button size="sm">
-              Launch App <ArrowRight className="w-4 h-4" />
+              Launch App <ArrowRight aria-hidden="true" className="w-4 h-4" />
             </Button>
           </Link>
-        </div>
+        </nav>
       </header>
 
       {/* Hero Section */}

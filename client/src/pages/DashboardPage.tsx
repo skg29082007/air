@@ -1,35 +1,24 @@
-import React, { useEffect, useState } from 'react';
-import {
-  Search,
-  RefreshCw,
-  MapPin,
-  Download,
-  Sparkles,
-  Bookmark,
-  BookmarkCheck,
-  ArrowLeftRight,
-  CalendarDays,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Search, RefreshCw, MapPin, Download, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAirQuality } from '../hooks/useAirQuality';
 import { useAppStore } from '../stores/appStore';
-import {
-  fetchAirQuality,
-  fetchForecast,
-  fetchRecommendations,
-} from '../services/api';
-import { AirQualityData, AQIForecast, Recommendation } from '../types';
+import { fetchForecast, fetchRecommendations } from '../services/api';
+import { AQIForecast, Recommendation } from '../types';
+import { downloadDailyReport } from '../utils/reportExport';
 import AQIGauge from '../components/dashboard/AQIGauge';
 import WeatherInfo from '../components/dashboard/WeatherInfo';
 import PollutantBreakdown from '../components/dashboard/PollutantBreakdown';
 import PollutionChart from '../components/dashboard/PollutionChart';
 import HealthAdvisory from '../components/dashboard/HealthAdvisory';
+import ForecastCard from '../components/dashboard/ForecastCard';
+import CityComparisonCard from '../components/dashboard/CityComparisonCard';
+import ActionPlanCard from '../components/dashboard/ActionPlanCard';
 import GlassCard from '../components/ui/GlassCard';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Badge from '../components/ui/Badge';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
-import { getAQIColor } from '../utils/aqi';
-import { formatDate } from '../utils/format';
 
 export default function DashboardPage() {
   const preferences = useAppStore((s) => s.preferences);
@@ -46,11 +35,6 @@ export default function DashboardPage() {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [recsLoading, setRecsLoading] = useState(false);
 
-  // City comparison
-  const [compareCity, setCompareCity] = useState('London');
-  const [compareData, setCompareData] = useState<AirQualityData | null>(null);
-  const [compareLoading, setCompareLoading] = useState(false);
-
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!cityInput.trim()) return;
@@ -66,7 +50,7 @@ export default function DashboardPage() {
           `https://geocoding-api.open-meteo.com/v1/reverse?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}`
         );
         if (res.ok) {
-          const json = await res.json();
+          const json = (await res.json()) as { results?: Array<{ name?: string }> };
           const detected = json?.results?.[0]?.name;
           if (detected) {
             setCityInput(detected);
@@ -75,21 +59,21 @@ export default function DashboardPage() {
           }
         }
       } catch {
-        // user can search manually if reverse geocoding unavailable
+        // User can search manually if reverse geocoding is unavailable
       }
     });
   };
 
   useEffect(() => {
     let cancelled = false;
-    async function loadExtras() {
+    async function loadForecast() {
       const fRes = await fetchForecast(activeCity);
       if (!cancelled && fRes.success && fRes.data) {
         setForecast(fRes.data.forecast);
         setForecastSource(fRes.data.source);
       }
     }
-    loadExtras();
+    loadForecast();
     return () => {
       cancelled = true;
     };
@@ -112,63 +96,8 @@ export default function DashboardPage() {
     };
   }, [data, preferences]);
 
-  const handleCompare = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!compareCity.trim()) return;
-    setCompareLoading(true);
-    const res = await fetchAirQuality(compareCity.trim());
-    if (res.success && res.data) {
-      setCompareData(res.data);
-    }
-    setCompareLoading(false);
-  };
-
-  const handleDownloadReport = () => {
-    if (!data) return;
-    const lines = [
-      `AIRWISE AI — DAILY ENVIRONMENTAL QUALITY REPORT`,
-      `================================================`,
-      `Location: ${data.city}`,
-      `Timestamp: ${data.timestamp}`,
-      `Data Type: ${data.isSimulated ? 'Sample Demonstration Data (Live API Unavailable)' : 'Environmental Monitoring Measurement'}`,
-      `Source: ${data.source}`,
-      ``,
-      `SUMMARY`,
-      `US AQI: ${data.aqi} (${data.category})`,
-      `Dominant Pollutant: ${data.dominantPollutant.toUpperCase()}`,
-      `Health Advisory: ${data.healthAdvisory}`,
-      ``,
-      `POLLUTANTS`,
-      `- PM2.5: ${data.pollutants.pm25} µg/m³`,
-      `- PM10: ${data.pollutants.pm10} µg/m³`,
-      `- O3: ${data.pollutants.o3} µg/m³`,
-      `- NO2: ${data.pollutants.no2} µg/m³`,
-      `- SO2: ${data.pollutants.so2} µg/m³`,
-      `- CO: ${data.pollutants.co} mg/m³`,
-      ``,
-      `WEATHER`,
-      `- Temperature: ${data.weather.temperature}°C`,
-      `- Humidity: ${data.weather.humidity}%`,
-      `- Wind: ${data.weather.windSpeed} km/h (${data.weather.windDirection})`,
-      ``,
-      `AI-GENERATED RECOMMENDATIONS (Informational Only)`,
-      ...recommendations.map(
-        (r, i) => `${i + 1}. [${r.priority.toUpperCase()} | ${r.timeOfDay}] ${r.title}\n   Action: ${r.action}\n   Reason: ${r.reason}`
-      ),
-    ];
-
-    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `airwise-report-${data.city.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="space-y-6">
-      {/* Header & Search */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
@@ -179,7 +108,12 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSearch} role="search" aria-label="Search city air quality" className="flex flex-wrap items-center gap-2">
+        <form
+          onSubmit={handleSearch}
+          role="search"
+          aria-label="Search city air quality"
+          className="flex flex-wrap items-center gap-2"
+        >
           <Input
             placeholder="City or postal code..."
             aria-label="City or postal code"
@@ -200,11 +134,22 @@ export default function DashboardPage() {
           >
             <MapPin aria-hidden="true" className="w-4 h-4" />
           </Button>
-          <Button variant="secondary" size="md" onClick={refetch} title="Refresh" aria-label="Refresh air quality data">
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={refetch}
+            title="Refresh"
+            aria-label="Refresh air quality data"
+          >
             <RefreshCw aria-hidden="true" className="w-4 h-4" />
           </Button>
           {data && (
-            <Button variant="secondary" size="md" onClick={handleDownloadReport} aria-label="Download daily air quality report">
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => downloadDailyReport(data, recommendations)}
+              aria-label="Download daily air quality report"
+            >
               <Download aria-hidden="true" className="w-4 h-4" /> Report
             </Button>
           )}
@@ -221,9 +166,11 @@ export default function DashboardPage() {
         <LoadingSpinner size="lg" label={`Fetching environmental data for ${activeCity}...`} />
       ) : data ? (
         <>
-          {/* Simulated warning banner if fallback */}
           {data.isSimulated && (
-            <div role="status" className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-600 dark:text-amber-300 flex items-center justify-between">
+            <div
+              role="status"
+              className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-600 dark:text-amber-300 flex items-center justify-between"
+            >
               <span>
                 <strong>Notice:</strong> Live monitoring API was unreachable for &ldquo;{data.city}&rdquo;. Displaying clearly labeled sample demonstration data—never live measurements.
               </span>
@@ -231,8 +178,7 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Daily Environmental Summary & Direct Impact */}
-          <GlassCard className="border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-cyan-500/5 to-transparent">
+          <GlassCard className="border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-cyan-500/5 to-transparent space-y-3">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-500">
@@ -263,9 +209,22 @@ export default function DashboardPage() {
                 </div>
               </div>
             </div>
+            <div className="flex flex-wrap gap-3 text-xs pt-2 border-t border-emerald-500/20">
+              <Link to="/routine" className="text-emerald-500 hover:underline font-medium">
+                Plan Smog-Safe Routine →
+              </Link>
+              <Link to="/indoor" className="text-cyan-500 hover:underline font-medium">
+                Indoor Air Hacks →
+              </Link>
+              <Link to="/travel" className="text-emerald-500 hover:underline font-medium">
+                Compare Commute Exposure →
+              </Link>
+              <Link to="/sustainable" className="text-cyan-500 hover:underline font-medium">
+                Measure Choice Impact →
+              </Link>
+            </div>
           </GlassCard>
 
-          {/* Top Grid: Gauge + Health Advisory + Weather */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <AQIGauge
               aqi={data.aqi}
@@ -282,7 +241,6 @@ export default function DashboardPage() {
             <WeatherInfo weather={data.weather} />
           </div>
 
-          {/* Middle Grid: Trend Chart + Pollutant Breakdown */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <PollutionChart
               basePm25={data.pollutants.pm25}
@@ -291,154 +249,19 @@ export default function DashboardPage() {
             <PollutantBreakdown pollutants={data.pollutants} />
           </div>
 
-          {/* 5-Day Forecast & City Comparison */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <GlassCard>
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <CalendarDays className="w-5 h-5 text-cyan-400" />
-                  <h3 className="text-base font-semibold">5-Day AQI Forecast</h3>
-                </div>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[180px]">
-                  {forecastSource}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                {forecast.map((f) => (
-                  <div
-                    key={f.date}
-                    className="p-3 rounded-xl bg-slate-100/80 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-center"
-                  >
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {formatDate(f.date)}
-                    </div>
-                    <div className={`text-xl font-bold font-mono mt-1 ${getAQIColor(f.aqi)}`}>
-                      {f.aqi}
-                    </div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                      {f.category}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </GlassCard>
-
-            <GlassCard>
-              <div className="flex items-center gap-2 mb-3">
-                <ArrowLeftRight className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-base font-semibold">Compare Cities</h3>
-              </div>
-              <form onSubmit={handleCompare} className="flex gap-2 mb-4">
-                <Input
-                  placeholder="Compare with another city..."
-                  value={compareCity}
-                  onChange={(e) => setCompareCity(e.target.value)}
-                  className="flex-1"
-                />
-                <Button type="submit" variant="secondary" loading={compareLoading}>
-                  Compare
-                </Button>
-              </form>
-
-              {compareData ? (
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-white/5 border border-slate-200 dark:border-white/10">
-                    <div className="text-xs text-slate-500 truncate">{data.city}</div>
-                    <div className={`text-2xl font-bold font-mono ${getAQIColor(data.aqi)}`}>
-                      {data.aqi} AQI
-                    </div>
-                    <div className="text-xs text-slate-500">PM2.5: {data.pollutants.pm25} µg/m³</div>
-                  </div>
-                  <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-white/5 border border-slate-200 dark:border-white/10">
-                    <div className="text-xs text-slate-500 truncate">{compareData.city}</div>
-                    <div className={`text-2xl font-bold font-mono ${getAQIColor(compareData.aqi)}`}>
-                      {compareData.aqi} AQI
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      PM2.5: {compareData.pollutants.pm25} µg/m³
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Enter any city (e.g., Tokyo, Lahore, London) to compare AQI and PM2.5 exposure side-by-side.
-                </p>
-              )}
-            </GlassCard>
+            <ForecastCard forecast={forecast} source={forecastSource} />
+            <CityComparisonCard primaryData={data} />
           </div>
 
-          {/* AI Daily Recommendations */}
-          <GlassCard>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-emerald-400" />
-                <div>
-                  <h3 className="text-base font-semibold">
-                    Personalized AI Action Plan
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Tailored to {data.city} (AQI {data.aqi}) and your household profile
-                  </p>
-                </div>
-              </div>
-              <Badge variant="info">AI-Generated</Badge>
-            </div>
-
-            {recsLoading ? (
-              <LoadingSpinner size="sm" label="Generating personalized recommendations..." />
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {recommendations.map((rec) => {
-                  const isSaved = savedRecommendations.some((s) => s.title === rec.title);
-                  return (
-                    <div
-                      key={rec.id}
-                      className="p-4 rounded-xl bg-slate-100/80 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex flex-col justify-between gap-3"
-                    >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <Badge
-                            variant={
-                              rec.priority === 'high'
-                                ? 'danger'
-                                : rec.priority === 'medium'
-                                ? 'warning'
-                                : 'success'
-                            }
-                          >
-                            {rec.priority} • {rec.timeOfDay}
-                          </Badge>
-                          <button
-                            onClick={() => toggleSaveRecommendation(rec)}
-                            aria-label="Save recommendation"
-                            className="p-1 rounded-lg text-slate-400 hover:text-emerald-400 transition-colors"
-                          >
-                            {isSaved ? (
-                              <BookmarkCheck className="w-4 h-4 text-emerald-400" />
-                            ) : (
-                              <Bookmark className="w-4 h-4" />
-                            )}
-                          </button>
-                        </div>
-                        <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
-                          {rec.title}
-                        </h4>
-                        <p className="text-xs text-slate-700 dark:text-slate-300">
-                          <strong>Action:</strong> {rec.action}
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          <strong>Why:</strong> {rec.reason}
-                        </p>
-                      </div>
-                      <div className="pt-2 border-t border-slate-200 dark:border-white/10 text-[11px] text-emerald-600 dark:text-emerald-400">
-                        Impact: {rec.impact}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </GlassCard>
+          <ActionPlanCard
+            city={data.city}
+            aqi={data.aqi}
+            recommendations={recommendations}
+            savedRecommendations={savedRecommendations}
+            loading={recsLoading}
+            onToggleSave={toggleSaveRecommendation}
+          />
         </>
       ) : null}
     </div>

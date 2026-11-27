@@ -33,10 +33,10 @@ export const HealthAdvisory: React.FC<HealthAdvisoryProps> = ({
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <Icon className={`w-5 h-5 ${iconColor}`} />
-            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+            <Icon aria-hidden="true" className={`w-5 h-5 ${iconColor}`} />
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
               Health Advisory
-            </h3>
+            </h2>
           </div>
           <Badge variant={isSimulated ? 'warning' : 'success'}>
             {isSimulated ? 'Sample Data' : 'Measured Data'}

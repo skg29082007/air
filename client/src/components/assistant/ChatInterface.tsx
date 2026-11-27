@@ -48,7 +48,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       </div>
 
       {/* Message list */}
-      <div className="flex-1 overflow-y-auto p-5 space-y-4">
+      <div role="log" aria-live="polite" aria-label="AI assistant conversation" className="flex-1 overflow-y-auto p-5 space-y-4">
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
@@ -79,13 +79,14 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       >
         <input
           type="text"
+          aria-label="Ask AirWise AI a question"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask about smog safety, indoor air, commuting, or eco-actions..."
-          className="flex-1 rounded-xl bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          className="flex-1 rounded-xl bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
         />
-        <Button type="submit" disabled={!input.trim() || loading}>
-          <Send className="w-4 h-4" />
+        <Button type="submit" aria-label="Send message" disabled={!input.trim() || loading}>
+          <Send aria-hidden="true" className="w-4 h-4" />
         </Button>
       </form>
     </GlassCard>

@@ -1,34 +1,10 @@
 import React, { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import {
-  Menu,
-  X,
-  Wind,
-  Sun,
-  Moon,
-  LayoutDashboard,
-  MessageSquare,
-  Calendar,
-  Home,
-  Navigation,
-  Leaf,
-  Users,
-  Settings,
-} from 'lucide-react';
+import { Menu, X, Wind, Sun, Moon } from 'lucide-react';
 import clsx from 'clsx';
 import { useTheme } from '../../hooks/useTheme';
 import { useAppStore } from '../../stores/appStore';
-
-const drawerItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/assistant', label: 'AI Assistant', icon: MessageSquare },
-  { to: '/routine', label: 'Daily Routine', icon: Calendar },
-  { to: '/indoor', label: 'Indoor Air', icon: Home },
-  { to: '/travel', label: 'Travel Advisor', icon: Navigation },
-  { to: '/sustainable', label: 'Sustainable Living', icon: Leaf },
-  { to: '/community', label: 'Community Reports', icon: Users },
-  { to: '/settings', label: 'Settings', icon: Settings },
-];
+import { PRIMARY_NAV_ITEMS } from '../../constants/navigation';
 
 export const Header: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -98,8 +74,8 @@ export const Header: React.FC = () => {
               </button>
             </div>
 
-            <nav className="flex-1 overflow-y-auto py-4 space-y-1">
-              {drawerItems.map((item) => {
+            <nav aria-label="Mobile drawer navigation" className="flex-1 overflow-y-auto py-4 space-y-1">
+              {PRIMARY_NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 return (
                   <NavLink

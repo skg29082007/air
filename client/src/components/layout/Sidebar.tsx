@@ -1,34 +1,10 @@
 import React from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  MessageSquare,
-  Calendar,
-  Home,
-  Navigation,
-  Leaf,
-  Users,
-  Settings,
-  Wind,
-  ChevronLeft,
-  ChevronRight,
-  Sun,
-  Moon,
-} from 'lucide-react';
+import { Wind, ChevronLeft, ChevronRight, Sun, Moon } from 'lucide-react';
 import clsx from 'clsx';
 import { useAppStore } from '../../stores/appStore';
 import { useTheme } from '../../hooks/useTheme';
-
-const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/assistant', label: 'AI Assistant', icon: MessageSquare },
-  { to: '/routine', label: 'Daily Routine', icon: Calendar },
-  { to: '/indoor', label: 'Indoor Air', icon: Home },
-  { to: '/travel', label: 'Travel Advisor', icon: Navigation },
-  { to: '/sustainable', label: 'Sustainable Living', icon: Leaf },
-  { to: '/community', label: 'Community Reports', icon: Users },
-  { to: '/settings', label: 'Settings', icon: Settings },
-];
+import { PRIMARY_NAV_ITEMS } from '../../constants/navigation';
 
 export const Sidebar: React.FC = () => {
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
@@ -69,7 +45,7 @@ export const Sidebar: React.FC = () => {
 
       {/* Navigation */}
       <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-        {navItems.map((item) => {
+        {PRIMARY_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink

@@ -1,5 +1,6 @@
 import { AirQualityData, AQIForecast, Pollutants, WeatherData } from '../types';
 import { getAQICategory, getHealthAdvisory } from '../utils/aqi';
+import { TTLCache } from '../utils/ttlCache';
 
 interface WAQIApiResponse {
   status: string;
@@ -225,42 +226,26 @@ async function fetchFromOpenMeteo(city: string): Promise<AirQualityData | null> 
   }
 }
 
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-const MAX_CACHE_ENTRIES = 100;
+const aqiCache = new TTLCache<AirQualityData>(5 * 60 * 1000, 100);
+const forecastCache = new TTLCache<{
+  forecast: AQIForecast[];
+  isSimulated: boolean;
+  source: string;
+}>(5 * 60 * 1000, 100);
 
-interface CacheEntry<T> {
-  value: T;
-  expiresAt: number;
+function sanitizeCityQuery(city: string): string {
+  return city.replace(/[\x00-\x1F\x7F]/g, '').trim().slice(0, 100) || 'New Delhi';
 }
 
-const aqiCache = new Map<string, CacheEntry<AirQualityData>>();
-const forecastCache = new Map<
-  string,
-  CacheEntry<{ forecast: AQIForecast[]; isSimulated: boolean; source: string }>
->();
-
-function getCached<T>(cache: Map<string, CacheEntry<T>>, key: string): T | null {
-  const entry = cache.get(key);
-  if (!entry) return null;
-  if (Date.now() > entry.expiresAt) {
-    cache.delete(key);
-    return null;
-  }
-  return entry.value;
-}
-
-function setCached<T>(cache: Map<string, CacheEntry<T>>, key: string, value: T): void {
-  if (cache.size >= MAX_CACHE_ENTRIES) {
-    const firstKey = cache.keys().next().value;
-    if (firstKey !== undefined) cache.delete(firstKey);
-  }
-  cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+export function clearAirQualityCache(): void {
+  aqiCache.clear();
+  forecastCache.clear();
 }
 
 export async function fetchAirQuality(city: string): Promise<AirQualityData> {
-  const cleanCity = city.trim() || 'New Delhi';
+  const cleanCity = sanitizeCityQuery(city);
   const cacheKey = cleanCity.toLowerCase();
-  const cached = getCached(aqiCache, cacheKey);
+  const cached = aqiCache.get(cacheKey);
   if (cached) return cached;
 
   const waqiToken = process.env.WAQI_API_TOKEN;
@@ -268,14 +253,14 @@ export async function fetchAirQuality(city: string): Promise<AirQualityData> {
   if (waqiToken && waqiToken !== 'your_waqi_token_here') {
     const waqiResult = await fetchFromWAQI(cleanCity, waqiToken);
     if (waqiResult) {
-      setCached(aqiCache, cacheKey, waqiResult);
+      aqiCache.set(cacheKey, waqiResult);
       return waqiResult;
     }
   }
 
   const openMeteoResult = await fetchFromOpenMeteo(cleanCity);
   if (openMeteoResult) {
-    setCached(aqiCache, cacheKey, openMeteoResult);
+    aqiCache.set(cacheKey, openMeteoResult);
     return openMeteoResult;
   }
 
@@ -283,9 +268,9 @@ export async function fetchAirQuality(city: string): Promise<AirQualityData> {
 }
 
 export async function fetchAQIForecast(city: string): Promise<{ forecast: AQIForecast[]; isSimulated: boolean; source: string }> {
-  const cleanCity = city.trim() || 'New Delhi';
+  const cleanCity = sanitizeCityQuery(city);
   const cacheKey = cleanCity.toLowerCase();
-  const cached = getCached(forecastCache, cacheKey);
+  const cached = forecastCache.get(cacheKey);
   if (cached) return cached;
 
   try {
@@ -333,7 +318,7 @@ export async function fetchAQIForecast(city: string): Promise<{ forecast: AQIFor
               isSimulated: false,
               source: 'Open-Meteo 5-Day Atmospheric Forecast',
             };
-            setCached(forecastCache, cacheKey, payload);
+            forecastCache.set(cacheKey, payload);
             return payload;
           }
         }

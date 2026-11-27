@@ -2,20 +2,21 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Wind, MapPin, Users, Sparkles, ArrowRight, Check } from 'lucide-react';
 import { usePreferences } from '../../hooks/usePreferences';
-import { CommuteType, LifestyleType, UserPreferences } from '../../types';
+import { CommuteType, UserPreferences } from '../../types';
+import {
+  COMMUTE_OPTIONS,
+  INDOOR_CONCERN_OPTIONS,
+  LIFESTYLE_OPTIONS,
+  OUTDOOR_ACTIVITY_OPTIONS,
+  toggleSelection,
+} from '../../constants/preferences';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
-
-const OUTDOOR_OPTIONS = ['walking', 'running', 'cycling', 'gardening', 'sports'];
-const INDOOR_OPTIONS = ['ventilation', 'dust', 'smoke', 'allergens', 'humidity'];
 
 export const OnboardingFlow: React.FC = () => {
   const { preferences, savePreferences, setOnboarded } = usePreferences();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<UserPreferences>(preferences);
-
-  const toggleItem = (list: string[], value: string): string[] =>
-    list.includes(value) ? list.filter((i) => i !== value) : [...list, value];
 
   const handleFinish = async () => {
     await savePreferences(form);
@@ -143,12 +144,11 @@ export const OnboardingFlow: React.FC = () => {
                   onChange={(e) => setForm({ ...form, commuteType: e.target.value as CommuteType })}
                   className="w-full rounded-xl bg-white dark:bg-navy-800 border border-slate-300 dark:border-white/10 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                 >
-                  <option value="public-transport">Public Transport (Metro / Bus)</option>
-                  <option value="car">Private Car / Carpool</option>
-                  <option value="bicycle">Bicycle</option>
-                  <option value="walk">Walking</option>
-                  <option value="motorcycle">Motorcycle / Scooter</option>
-                  <option value="remote">Work / Study from Home</option>
+                  {COMMUTE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </motion.div>
@@ -176,10 +176,11 @@ export const OnboardingFlow: React.FC = () => {
                   Activity Level
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  {(['active', 'moderate', 'sedentary'] as LifestyleType[]).map((lvl) => (
+                  {LIFESTYLE_OPTIONS.map((lvl) => (
                     <button
                       key={lvl}
                       type="button"
+                      aria-pressed={form.lifestyle === lvl}
                       onClick={() => setForm({ ...form, lifestyle: lvl })}
                       className={`py-2 px-3 rounded-xl text-xs font-medium capitalize border transition-all ${
                         form.lifestyle === lvl
@@ -198,16 +199,17 @@ export const OnboardingFlow: React.FC = () => {
                   Outdoor Preferences
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {OUTDOOR_OPTIONS.map((opt) => {
+                  {OUTDOOR_ACTIVITY_OPTIONS.map((opt) => {
                     const active = form.outdoorPreferences.includes(opt);
                     return (
                       <button
                         key={opt}
                         type="button"
+                        aria-pressed={active}
                         onClick={() =>
                           setForm({
                             ...form,
-                            outdoorPreferences: toggleItem(form.outdoorPreferences, opt),
+                            outdoorPreferences: toggleSelection(form.outdoorPreferences, opt),
                           })
                         }
                         className={`px-3 py-1.5 rounded-full text-xs capitalize border transition-all ${
@@ -228,16 +230,17 @@ export const OnboardingFlow: React.FC = () => {
                   Indoor Air Concerns
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {INDOOR_OPTIONS.map((opt) => {
+                  {INDOOR_CONCERN_OPTIONS.map((opt) => {
                     const active = form.indoorConcerns.includes(opt);
                     return (
                       <button
                         key={opt}
                         type="button"
+                        aria-pressed={active}
                         onClick={() =>
                           setForm({
                             ...form,
-                            indoorConcerns: toggleItem(form.indoorConcerns, opt),
+                            indoorConcerns: toggleSelection(form.indoorConcerns, opt),
                           })
                         }
                         className={`px-3 py-1.5 rounded-full text-xs capitalize border transition-all ${
