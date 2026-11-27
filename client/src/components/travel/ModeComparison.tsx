@@ -109,7 +109,7 @@ export const ModeComparison: React.FC<ModeComparisonProps> = ({ options, aqi }) 
         <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
           Combines per-passenger emissions with respiratory exposure at current AQI ({aqi})
         </p>
-        <div className="h-56 w-full">
+        <div className="h-56 w-full" role="img" aria-label="Bar chart comparing health and sustainability scores across travel modes">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 5, right: 12, left: -16, bottom: 5 }}>
               <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} />

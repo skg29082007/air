@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import { AQICategory } from '../types';
+
+export const userIdSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-zA-Z0-9_-]{1,64}$/, 'Invalid user identifier')
+  .default('guest');
 
 export const preferencesSchema = z.object({
   city: z.string().trim().min(1).max(100).default('New Delhi'),
@@ -11,10 +18,19 @@ export const preferencesSchema = z.object({
   theme: z.enum(['dark', 'light']).default('dark'),
 });
 
+const aqiCategories: [AQICategory, ...AQICategory[]] = [
+  'Good',
+  'Moderate',
+  'Unhealthy for Sensitive Groups',
+  'Unhealthy',
+  'Very Unhealthy',
+  'Hazardous',
+];
+
 export const airQualityOptionalSchema = z
   .object({
-    aqi: z.number(),
-    category: z.string(),
+    aqi: z.number().min(0).max(1000),
+    category: z.enum(aqiCategories),
     dominantPollutant: z.string().optional(),
     pollutants: z
       .object({
@@ -37,7 +53,6 @@ export const airQualityOptionalSchema = z
     city: z.string().optional(),
     isSimulated: z.boolean().optional(),
   })
-  .passthrough()
   .optional();
 
 export const chatRequestSchema = z.object({
@@ -58,14 +73,14 @@ export const recommendationRequestSchema = z.object({
 export const routineRequestSchema = z.object({
   preferences: preferencesSchema.partial().default({}),
   airQuality: airQualityOptionalSchema,
-  customFocus: z.string().max(200).optional(),
+  customFocus: z.string().trim().max(200).optional(),
 });
 
 export const travelRequestSchema = z.object({
   from: z.string().trim().min(1, 'Starting location is required').max(150),
   to: z.string().trim().min(1, 'Destination is required').max(150),
-  mode: z.string().max(50).optional(),
-  travelTime: z.string().max(50).optional(),
+  mode: z.string().trim().max(50).optional(),
+  travelTime: z.string().trim().max(50).optional(),
   preferences: preferencesSchema.partial().default({}),
   airQuality: airQualityOptionalSchema,
 });
@@ -97,3 +112,38 @@ export const aiRecommendationItemSchema = z.object({
 });
 
 export const aiRecommendationListSchema = z.array(aiRecommendationItemSchema).min(1);
+
+const routineItemSchema = z.object({
+  time: z.string().min(1),
+  activity: z.string().min(1),
+  recommendation: z.string().min(1),
+  aqiConsideration: z.string().min(1),
+  icon: z.string().min(1),
+});
+
+export const aiRoutineResponseSchema = z.object({
+  morning: z.array(routineItemSchema).min(1),
+  afternoon: z.array(routineItemSchema).min(1),
+  evening: z.array(routineItemSchema).min(1),
+});
+
+export const aiTravelResponseSchema = z.object({
+  summary: z.string().min(1),
+  options: z
+    .array(
+      z.object({
+        mode: z.string().min(1),
+        duration: z.string().min(1),
+        emissions: z.string().min(1),
+        exposure: z.string().min(1),
+        recommendation: z.string().min(1),
+        score: z.number().min(0).max(100),
+        icon: z.string().min(1),
+        isRecommended: z.boolean(),
+      })
+    )
+    .min(1),
+});
+
+export type ValidatedPreferences = Partial<z.infer<typeof preferencesSchema>>;
+export type ValidatedAirQuality = z.infer<typeof airQualityOptionalSchema>;

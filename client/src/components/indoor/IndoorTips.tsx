@@ -16,10 +16,12 @@ export const IndoorTips: React.FC<IndoorTipsProps> = ({ tips }) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter indoor tips by category">
         {CATEGORIES.map((cat) => (
           <button
             key={cat}
+            type="button"
+            aria-pressed={selected === cat}
             onClick={() => setSelected(cat)}
             className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all ${
               selected === cat

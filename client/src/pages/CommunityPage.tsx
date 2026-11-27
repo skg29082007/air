@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { fetchCommunityReports, submitCommunityReport } from '../services/api';
 import { getOrCreateUserId } from '../stores/appStore';

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Sun, Moon, Trash2, RotateCcw, Info } from 'lucide-react';
 import PreferencesForm from '../components/settings/PreferencesForm';
 import GlassCard from '../components/ui/GlassCard';

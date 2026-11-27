@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigation } from 'lucide-react';
 import { fetchTravelAdvice } from '../services/api';
 import { useAppStore } from '../stores/appStore';

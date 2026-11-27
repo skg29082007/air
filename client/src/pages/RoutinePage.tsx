@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Calendar, Sparkles, RefreshCw } from 'lucide-react';
 import { fetchRoutine } from '../services/api';
 import { useAppStore } from '../stores/appStore';

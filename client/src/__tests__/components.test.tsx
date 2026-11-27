@@ -1,10 +1,12 @@
-import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { AQIGauge } from '../components/dashboard/AQIGauge';
 import { HealthAdvisory } from '../components/dashboard/HealthAdvisory';
 import { ReportForm } from '../components/community/ReportForm';
 import { ModeComparison } from '../components/travel/ModeComparison';
+import { RoomCard } from '../components/indoor/RoomCard';
+import { OnboardingFlow } from '../components/onboarding/OnboardingFlow';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 
 describe('AirWise AI UI Components & Accessibility', () => {
   it('renders AQIGauge with accessible image role and value', () => {
@@ -74,5 +76,48 @@ describe('AirWise AI UI Components & Accessibility', () => {
     );
     expect(screen.getByText(/High Pollution Exposure Notice \(AQI 220\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Recommended Choice/i)).toBeInTheDocument();
+  });
+
+  it('RoomCard toggles aria-expanded when showing benefit details', () => {
+    render(
+      <RoomCard
+        tip={{
+          id: 't1',
+          title: 'Use True HEPA Filter',
+          description: 'Run HEPA in bedrooms.',
+          benefit: 'Captures 99.97% of 0.3-micron particulates.',
+          priority: 'high',
+          category: 'Purification',
+          icon: 'filter',
+        }}
+      />
+    );
+    const btn = screen.getByRole('button', { name: /Purpose & Expected Benefit/i });
+    expect(btn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(btn);
+    expect(btn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/Captures 99\.97%/i)).toBeInTheDocument();
+  });
+
+  it('OnboardingFlow renders accessible dialog and supports step navigation', async () => {
+    render(<OnboardingFlow />);
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByLabelText(/Your City or Postal Code/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    expect(await screen.findByText(/Household & Daily Commute/i)).toBeInTheDocument();
+  });
+
+  it('ErrorBoundary catches render errors and displays accessible alert', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const Broken = () => {
+      throw new Error('Test crash');
+    };
+    render(
+      <ErrorBoundary>
+        <Broken />
+      </ErrorBoundary>
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/Something went wrong/i);
+    spy.mockRestore();
   });
 });

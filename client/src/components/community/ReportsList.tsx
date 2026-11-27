@@ -19,10 +19,12 @@ export const ReportsList: React.FC<ReportsListProps> = ({ reports }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter community reports by category">
         {CATEGORIES.map((cat) => (
           <button
             key={cat}
+            type="button"
+            aria-pressed={filter === cat}
             onClick={() => setFilter(cat)}
             className={`px-3 py-1.5 rounded-xl text-xs font-medium capitalize border transition-colors ${
               filter === cat

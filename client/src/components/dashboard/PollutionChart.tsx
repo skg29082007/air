@@ -55,7 +55,7 @@ export const PollutionChart: React.FC<PollutionChartProps> = ({
         <Badge variant="info">Estimated Curve</Badge>
       </div>
 
-      <div className="h-64 w-full">
+      <div className="h-64 w-full" role="img" aria-label="24-hour PM2.5 and PM10 particulate trend area chart">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
             <defs>

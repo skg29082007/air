@@ -29,7 +29,7 @@ router.post('/chat', async (req: Request, res: Response, next: NextFunction) => 
       return;
     }
 
-    const result = await chatWithAI(parsed.data.message, parsed.data.context as any);
+    const result = await chatWithAI(parsed.data.message, parsed.data.context);
     res.json({ success: true, data: result });
   } catch (err) {
     next(err);
@@ -47,10 +47,7 @@ router.post('/recommendations', async (req: Request, res: Response, next: NextFu
       return;
     }
 
-    const result = await generateRecommendations(
-      parsed.data.preferences as any,
-      parsed.data.airQuality as any
-    );
+    const result = await generateRecommendations(parsed.data.preferences, parsed.data.airQuality);
     res.json({ success: true, data: result });
   } catch (err) {
     next(err);
@@ -69,8 +66,8 @@ router.post('/routine', async (req: Request, res: Response, next: NextFunction) 
     }
 
     const result = await generateRoutine(
-      parsed.data.preferences as any,
-      parsed.data.airQuality as any,
+      parsed.data.preferences,
+      parsed.data.airQuality,
       parsed.data.customFocus
     );
     res.json({ success: true, data: result });
@@ -93,8 +90,8 @@ router.post('/travel', async (req: Request, res: Response, next: NextFunction) =
     const result = await generateTravelAdvice(
       parsed.data.from,
       parsed.data.to,
-      parsed.data.preferences as any,
-      parsed.data.airQuality as any,
+      parsed.data.preferences,
+      parsed.data.airQuality,
       parsed.data.travelTime
     );
     res.json({ success: true, data: result });
@@ -114,10 +111,7 @@ router.post('/indoor', async (req: Request, res: Response, next: NextFunction) =
       return;
     }
 
-    const result = await generateIndoorTips(
-      parsed.data.preferences as any,
-      parsed.data.airQuality as any
-    );
+    const result = await generateIndoorTips(parsed.data.preferences, parsed.data.airQuality);
     res.json({ success: true, data: result });
   } catch (err) {
     next(err);
@@ -136,8 +130,8 @@ router.post('/sustainable', async (req: Request, res: Response, next: NextFuncti
     }
 
     const result = await generateSustainableAlternatives(
-      parsed.data.preferences as any,
-      parsed.data.airQuality as any
+      parsed.data.preferences,
+      parsed.data.airQuality
     );
     res.json({ success: true, data: result });
   } catch (err) {

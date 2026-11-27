@@ -1,4 +1,3 @@
-import React from 'react';
 import { BookmarkCheck } from 'lucide-react';
 import { useChat } from '../hooks/useChat';
 import { useAppStore } from '../stores/appStore';

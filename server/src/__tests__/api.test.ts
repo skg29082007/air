@@ -96,4 +96,77 @@ describe('AirWise AI Express API Integration', () => {
     expect(list.status).toBe(200);
     expect(list.body.data.length).toBeGreaterThanOrEqual(4);
   });
+
+  it('POST /api/ai/routine generates morning, afternoon, and evening schedule', async () => {
+    const res = await request(app)
+      .post('/api/ai/routine')
+      .send({
+        preferences: { city: 'New Delhi', householdSize: 4, commuteType: 'public-transport' },
+        airQuality: { aqi: 215, category: 'Very Unhealthy' },
+        customFocus: 'School drop-off and indoor workout',
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.routine.morning.length).toBeGreaterThanOrEqual(2);
+    expect(res.body.data.routine.afternoon.length).toBeGreaterThanOrEqual(2);
+    expect(res.body.data.routine.evening.length).toBeGreaterThanOrEqual(2);
+    expect(res.body.data.routine.basedOnAqi).toBe(215);
+  });
+
+  it('POST /api/ai/sustainable returns alternatives with reasoning', async () => {
+    const res = await request(app)
+      .post('/api/ai/sustainable')
+      .send({ preferences: { city: 'Lahore' } });
+    expect(res.status).toBe(200);
+    expect(res.body.data.alternatives.length).toBeGreaterThanOrEqual(6);
+    expect(res.body.data.alternatives[0]).toHaveProperty('reason');
+    expect(res.body.data.alternatives[0]).toHaveProperty('emissionReduction');
+  });
+
+  it('POST & GET /api/user/preferences validates userId and persists session preferences', async () => {
+    const badId = await request(app).get('/api/user/preferences?userId=bad$id!');
+    expect(badId.status).toBe(400);
+
+    const save = await request(app)
+      .post('/api/user/preferences')
+      .send({
+        userId: 'test_user_1',
+        preferences: {
+          city: 'Tokyo',
+          householdSize: 2,
+          commuteType: 'public-transport',
+          lifestyle: 'active',
+        },
+      });
+    expect(save.status).toBe(200);
+    expect(save.body.data.city).toBe('Tokyo');
+
+    const loaded = await request(app).get('/api/user/preferences?userId=test_user_1');
+    expect(loaded.status).toBe(200);
+    expect(loaded.body.data.city).toBe('Tokyo');
+  });
+
+  it('POST /api/user/saved-recommendations validates recommendation schema', async () => {
+    const invalid = await request(app)
+      .post('/api/user/saved-recommendations')
+      .send({ userId: 'test_user_1', recommendation: { title: 'Incomplete' } });
+    expect(invalid.status).toBe(400);
+
+    const valid = await request(app)
+      .post('/api/user/saved-recommendations')
+      .send({
+        userId: 'test_user_1',
+        recommendation: {
+          title: 'Use Metro',
+          category: 'transport',
+          priority: 'high',
+          action: 'Ride metro instead of driving',
+          reason: 'Cuts per-passenger emissions',
+          impact: 'Lower tailpipe exhaust',
+          timeOfDay: 'Morning',
+        },
+      });
+    expect(valid.status).toBe(201);
+    expect(valid.body.data.title).toBe('Use Metro');
+  });
 });

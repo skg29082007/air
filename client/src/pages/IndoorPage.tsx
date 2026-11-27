@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Home, Info } from 'lucide-react';
 import { fetchIndoorTips } from '../services/api';
 import { useAppStore } from '../stores/appStore';

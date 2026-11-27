@@ -1,6 +1,53 @@
 import { AirQualityData, AQIForecast, Pollutants, WeatherData } from '../types';
 import { getAQICategory, getHealthAdvisory } from '../utils/aqi';
 
+interface WAQIApiResponse {
+  status: string;
+  data?: {
+    aqi?: number;
+    dominentpol?: string;
+    iaqi?: Record<string, { v?: number }>;
+    attributions?: Array<{ name?: string }>;
+    time?: { iso?: string };
+    city?: { name?: string };
+  };
+}
+
+interface OpenMeteoGeoResponse {
+  results?: Array<{
+    latitude: number;
+    longitude: number;
+    name: string;
+    country?: string;
+  }>;
+}
+
+interface OpenMeteoAQResponse {
+  current?: {
+    time?: string;
+    us_aqi?: number;
+    pm2_5?: number;
+    pm10?: number;
+    ozone?: number;
+    nitrogen_dioxide?: number;
+    sulphur_dioxide?: number;
+    carbon_monoxide?: number;
+  };
+  hourly?: {
+    time?: string[];
+    us_aqi?: number[];
+  };
+}
+
+interface OpenMeteoWxResponse {
+  current?: {
+    temperature_2m?: number;
+    relative_humidity_2m?: number;
+    wind_speed_10m?: number;
+    wind_direction_10m?: number;
+  };
+}
+
 function degreesToCompass(deg: number): string {
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   return dirs[Math.round(deg / 45) % 8] || 'N';
@@ -57,7 +104,7 @@ async function fetchFromWAQI(city: string, token: string): Promise<AirQualityDat
     clearTimeout(timeout);
 
     if (!response.ok) return null;
-    const json = (await response.json()) as any;
+    const json = (await response.json()) as WAQIApiResponse;
     if (json.status !== 'ok' || !json.data || typeof json.data.aqi !== 'number') {
       return null;
     }
@@ -116,7 +163,7 @@ async function fetchFromOpenMeteo(city: string): Promise<AirQualityData | null> 
       return null;
     }
 
-    const geoData = (await geoRes.json()) as any;
+    const geoData = (await geoRes.json()) as OpenMeteoGeoResponse;
     const place = geoData?.results?.[0];
     if (!place) {
       clearTimeout(timeout);
@@ -134,8 +181,8 @@ async function fetchFromOpenMeteo(city: string): Promise<AirQualityData | null> 
     clearTimeout(timeout);
 
     if (!aqRes.ok) return null;
-    const aqJson = (await aqRes.json()) as any;
-    const wxJson = wxRes.ok ? ((await wxRes.json()) as any) : null;
+    const aqJson = (await aqRes.json()) as OpenMeteoAQResponse;
+    const wxJson = wxRes.ok ? ((await wxRes.json()) as OpenMeteoWxResponse) : null;
 
     const currentAq = aqJson?.current;
     if (!currentAq || typeof currentAq.us_aqi !== 'number') return null;
@@ -247,16 +294,16 @@ export async function fetchAQIForecast(city: string): Promise<{ forecast: AQIFor
     const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleanCity)}&count=1&language=en&format=json`;
     const geoRes = await fetch(geoUrl, { signal: controller.signal });
     if (geoRes.ok) {
-      const geoData = (await geoRes.json()) as any;
+      const geoData = (await geoRes.json()) as OpenMeteoGeoResponse;
       const place = geoData?.results?.[0];
       if (place) {
         const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${place.latitude}&longitude=${place.longitude}&hourly=us_aqi,pm2_5,pm10&forecast_days=5`;
         const aqRes = await fetch(aqUrl, { signal: controller.signal });
         clearTimeout(timeout);
         if (aqRes.ok) {
-          const aqJson = (await aqRes.json()) as any;
-          const times: string[] = aqJson?.hourly?.time || [];
-          const aqis: number[] = aqJson?.hourly?.us_aqi || [];
+          const aqJson = (await aqRes.json()) as OpenMeteoAQResponse;
+          const times = aqJson?.hourly?.time ?? [];
+          const aqis = aqJson?.hourly?.us_aqi ?? [];
 
           const byDay = new Map<string, number[]>();
           times.forEach((t, idx) => {

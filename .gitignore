@@ -3,10 +3,13 @@ node_modules/
 server/node_modules/
 client/node_modules/
 
-# Build outputs
+# Build outputs & TypeScript incremental artifacts
 dist/
 server/dist/
 client/dist/
+*.tsbuildinfo
+client/vite.config.js
+client/vite.config.d.ts
 
 # Environment variables (NEVER commit secrets)
 .env

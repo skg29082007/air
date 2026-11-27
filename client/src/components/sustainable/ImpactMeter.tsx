@@ -35,7 +35,7 @@ export const ImpactMeter: React.FC<ImpactMeterProps> = ({ alternatives }) => {
         </p>
       </div>
 
-      <div className="h-44 w-full">
+      <div className="h-44 w-full" role="img" aria-label="Pie chart breaking down sustainable alternatives by category">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie

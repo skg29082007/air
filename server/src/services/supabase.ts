@@ -1,6 +1,18 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { v4 as uuidv4 } from 'uuid';
-import { CommunityReport, Recommendation, UserPreferences } from '../types';
+import { CommunityReport, Recommendation, ReportCategory, UserPreferences } from '../types';
+
+interface CommunityReportRow {
+  id: string;
+  category: ReportCategory;
+  location: string;
+  description: string;
+  image_url: string | null;
+  created_at: string;
+  verified: boolean | null;
+  user_id: string | null;
+  upvotes: number | null;
+}
 
 let supabaseClient: SupabaseClient | null = null;
 
@@ -125,7 +137,7 @@ export async function getCommunityReports(): Promise<CommunityReport[]> {
         .limit(50);
 
       if (!error && data && data.length > 0) {
-        return data.map((row: any) => ({
+        return (data as CommunityReportRow[]).map((row) => ({
           id: row.id,
           category: row.category,
           location: row.location,
