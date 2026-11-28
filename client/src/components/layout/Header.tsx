@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Menu, X, Wind, Sun, Moon } from 'lucide-react';
 import clsx from 'clsx';
@@ -11,16 +11,27 @@ export const Header: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const airQuality = useAppStore((s) => s.airQuality);
 
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
+
   return (
     <>
       <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between border-b border-slate-200 dark:border-white/10 bg-white/90 dark:bg-navy-900/90 backdrop-blur-xl">
         <div className="flex items-center gap-2.5">
           <button
+            type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open navigation menu"
-            className="p-2 -ml-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/10"
+            aria-expanded={drawerOpen}
+            className="p-2 -ml-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
-            <Menu className="w-5 h-5" />
+            <Menu aria-hidden="true" className="w-5 h-5" />
           </button>
           <Link to="/" className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center">

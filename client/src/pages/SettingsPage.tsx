@@ -8,6 +8,7 @@ import { useAppStore } from '../stores/appStore';
 
 export default function SettingsPage() {
   const { theme, toggleTheme } = useTheme();
+  const preferences = useAppStore((s) => s.preferences);
   const clearAllData = useAppStore((s) => s.clearAllData);
   const setOnboarded = useAppStore((s) => s.setOnboarded);
   const [cleared, setCleared] = useState(false);
@@ -29,7 +30,7 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <PreferencesForm />
+      <PreferencesForm key={`${preferences.city}-${preferences.householdSize}-${preferences.commuteType}`} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <GlassCard className="flex items-center justify-between gap-4">

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { CheckCircle2, Save } from 'lucide-react';
 import { usePreferences } from '../../hooks/usePreferences';
 import { CommuteType, UserPreferences } from '../../types';
@@ -18,10 +18,6 @@ export const PreferencesForm: React.FC = () => {
   const [form, setForm] = useState<UserPreferences>(preferences);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState(false);
-
-  useEffect(() => {
-    setForm(preferences);
-  }, [preferences]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

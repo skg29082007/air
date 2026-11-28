@@ -20,9 +20,15 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   };
 
   return (
-    <div className={clsx('flex flex-col items-center justify-center gap-3 py-8', className)}>
-      <Loader2 className={clsx('animate-spin text-emerald-400', sizeMap[size])} />
-      {label && <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>}
+    <div
+      role="status"
+      aria-live="polite"
+      className={clsx('flex flex-col items-center justify-center gap-3 py-8', className)}
+    >
+      <Loader2 aria-hidden="true" className={clsx('animate-spin text-emerald-600 dark:text-emerald-400', sizeMap[size])} />
+      <p className="text-sm text-slate-600 dark:text-slate-400">
+        {label || <span className="sr-only">Loading...</span>}
+      </p>
     </div>
   );
 };

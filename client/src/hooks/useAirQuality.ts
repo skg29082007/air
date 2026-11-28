@@ -9,7 +9,7 @@ export function useAirQuality(city: string) {
   const [error, setError] = useState<string | null>(null);
   const setStoreAirQuality = useAppStore((s) => s.setAirQuality);
 
-  const load = useCallback(async () => {
+  const refetch = useCallback(async () => {
     const targetCity = city.trim() || 'New Delhi';
     setLoading(true);
     setError(null);
@@ -24,8 +24,25 @@ export function useAirQuality(city: string) {
   }, [city, setStoreAirQuality]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    async function fetchInitial() {
+      const targetCity = city.trim() || 'New Delhi';
+      const res = await fetchAirQuality(targetCity);
+      if (cancelled) return;
+      if (res.success && res.data) {
+        setData(res.data);
+        setStoreAirQuality(res.data);
+        setError(null);
+      } else {
+        setError(res.error || 'Failed to load air quality data');
+      }
+      setLoading(false);
+    }
+    fetchInitial();
+    return () => {
+      cancelled = true;
+    };
+  }, [city, setStoreAirQuality]);
 
-  return { data, loading, error, refetch: load };
+  return { data, loading, error, refetch };
 }

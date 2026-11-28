@@ -234,7 +234,15 @@ const forecastCache = new TTLCache<{
 }>(5 * 60 * 1000, 100);
 
 function sanitizeCityQuery(city: string): string {
-  return city.replace(/[\x00-\x1F\x7F]/g, '').trim().slice(0, 100) || 'New Delhi';
+  const cleaned = Array.from(city)
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code >= 32 && code !== 127;
+    })
+    .join('')
+    .trim()
+    .slice(0, 100);
+  return cleaned || 'New Delhi';
 }
 
 export function clearAirQualityCache(): void {

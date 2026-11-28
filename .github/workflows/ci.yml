@@ -8,7 +8,7 @@ on:
 
 jobs:
   server:
-    name: Server Typecheck, Test & Build
+    name: Server Lint, Typecheck, Test & Build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -21,12 +21,13 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
 
   client:
-    name: Client Typecheck, Test & Build
+    name: Client Lint, Typecheck, Test & Build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -39,6 +40,7 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build

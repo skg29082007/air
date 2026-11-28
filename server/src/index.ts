@@ -14,6 +14,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 
+app.disable('x-powered-by');
 app.use(
   helmet({
     crossOriginResourcePolicy: false,
@@ -26,6 +27,8 @@ app.use(
     origin: process.env.CLIENT_ORIGIN
       ? process.env.CLIENT_ORIGIN.split(',').map((o) => o.trim())
       : ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['Content-Type'],
     credentials: true,
   })
 );

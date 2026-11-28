@@ -17,7 +17,7 @@ export default function TravelPage() {
 
   const [options, setOptions] = useState<TravelOption[]>([]);
   const [summary, setSummary] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const runAnalysis = async (
     from: string,
@@ -35,7 +35,26 @@ export default function TravelPage() {
   };
 
   useEffect(() => {
-    runAnalysis('Home', 'Workplace / School', preferences.commuteType, '30 mins');
+    let cancelled = false;
+    async function loadInitial() {
+      const res = await fetchTravelAdvice(
+        'Home',
+        'Workplace / School',
+        preferences,
+        airQuality,
+        '30 mins'
+      );
+      if (!cancelled && res.success && res.data) {
+        setOptions(res.data.options);
+        setSummary(res.data.summary);
+      }
+      if (!cancelled) setLoading(false);
+    }
+    loadInitial();
+    return () => {
+      cancelled = true;
+    };
+    // Initial route analysis on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

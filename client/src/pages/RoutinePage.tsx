@@ -16,7 +16,7 @@ export default function RoutinePage() {
 
   const [routine, setRoutine] = useState<DailyRoutine | null>(null);
   const [customFocus, setCustomFocus] = useState('Work commute, school drop-off & indoor fitness');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const generate = async (focus?: string) => {
     setLoading(true);
@@ -28,7 +28,19 @@ export default function RoutinePage() {
   };
 
   useEffect(() => {
-    generate();
+    let cancelled = false;
+    async function loadInitial() {
+      const res = await fetchRoutine(preferences, airQuality, customFocus);
+      if (!cancelled && res.success && res.data) {
+        setRoutine(res.data.routine);
+      }
+      if (!cancelled) setLoading(false);
+    }
+    loadInitial();
+    return () => {
+      cancelled = true;
+    };
+    // Initial routine load on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
